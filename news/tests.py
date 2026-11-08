@@ -1532,9 +1532,11 @@ class HeadlineImageTests(TestCase):
         self.assertContains(response, "/media/news/")
         self.assertNotContains(response, "headline-fallback")
 
-    def test_list_falls_back_to_a_headline_card_without_a_picture(self):
+    def test_list_falls_back_to_a_branded_monogram_without_a_picture(self):
         make_article(title="No picture", slug="no-picture")
         self.client.force_login(self.admin)
         response = self.client.get(self.list_url)
-        self.assertContains(response, "headline-fallback")
+        # Branded monogram placeholder: first letter of the desk, centred on a
+        # solid background. No image container, no empty box.
         self.assertNotContains(response, "<img")
+        self.assertContains(response, "monogram")

@@ -131,9 +131,12 @@ def news_list(request):
     can_read = can_read_full(request.user)
 
     paginator = Paginator(scoped, LIST_PAGE_SIZE)
-    # A reader on the free slot gets one page only: paging them through
-    # the archive four stories at a time would be the hold-back in name.
-    requested = "1" if not can_read else (request.GET.get("page") or "1")
+    if not can_read:
+        # A reader on the free slot sees only the newest few stories, one
+        # page. Everyone else gets the full archive, newest first.
+        requested = "1"
+    else:
+        requested = request.GET.get("page") or "1"
     try:
         page = paginator.page(requested)
     except PageNotAnInteger:
