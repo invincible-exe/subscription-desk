@@ -158,10 +158,48 @@ STORAGES = {
 }
 
 # --------------------------------------------------------------- media
-# Uploaded article images (news/). Served by runserver when DEBUG,
-# by the web server in production.
+# Uploaded article images (news/). Local development writes them to
+# MEDIA_ROOT and runserver serves them. A deployment instead points the
+# same ImageFields at S3-compatible object storage (Cloudflare R2,
+# Backblaze B2, AWS S3): a container's filesystem is discarded on the
+# next deploy, so uploads kept there would vanish.
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Leave AWS_STORAGE_BUCKET_NAME unset for local disk; set it (plus the
+# credentials) to hand every upload to the bucket instead.
+MEDIA_STORAGE_BUCKET = os.environ.get("AWS_STORAGE_BUCKET_NAME", "").strip()
+if MEDIA_STORAGE_BUCKET:
+    _media_storage_options = {
+        "bucket_name": MEDIA_STORAGE_BUCKET,
+        "region_name": os.environ.get("AWS_S3_REGION_NAME", "auto").strip()
+        or "auto",
+        # A public bucket (R2 public domain / CDN) serves plain URLs;
+        # a private one falls back to expiring signed URLs.
+        "querystring_auth": os.environ.get("AWS_QUERYSTRING_AUTH", "false")
+        .strip()
+        .lower()
+        in {"1", "true", "yes"},
+        "file_overwrite": False,
+    }
+    for _option, _env in (
+        ("access_key", "AWS_ACCESS_KEY_ID"),
+        ("secret_key", "AWS_SECRET_ACCESS_KEY"),
+        ("endpoint_url", "AWS_S3_ENDPOINT_URL"),
+        ("custom_domain", "AWS_S3_CUSTOM_DOMAIN"),
+    ):
+        _value = os.environ.get(_env, "").strip()
+        if _value:
+            if _option == "custom_domain":
+                # django-storages writes "https://" itself, so a pasted
+                # full URL would otherwise become https://https://...
+                _value = _value.split("://", 1)[-1].rstrip("/")
+            _media_storage_options[_option] = _value
+
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": _media_storage_options,
+    }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "accounts.User"
