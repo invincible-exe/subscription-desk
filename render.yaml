@@ -34,9 +34,14 @@ services:
       # mysql://avnadmin:PASSWORD@mysql-xxxx.aivencloud.com:12345/defaultdb
       - key: DATABASE_URL
         sync: false
-      # Aiven's CA certificate, uploaded as a Secret File at this path.
+      # Aiven's CA certificate: upload as a Secret File named `aiven-ca.pem`;
+      # Render makes it available at /etc/secrets/aiven-ca.pem.
       - key: DB_SSL_CA_PATH
-        value: /etc/secrets/aiven-ca.pem
+        sync: false
+      # If the DATABASE_URL already includes ssl-mode=REQUIRED (as yours does),
+      # no separate DB_SSL_CA_PATH is needed; Django extracts it from the URL.
+      # Otherwise set it to the local path of the downloaded CA cert.
+      # DB_SSL_CA_PATH=
       # Cloudflare R2 (S3-compatible) for article images.
       - key: AWS_ACCESS_KEY_ID
         sync: false
