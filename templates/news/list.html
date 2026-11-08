@@ -76,20 +76,19 @@
 {% endif %}
 
 {% with lead=articles.0 rest=articles|slice:"1:" %}
-  {% if lead %}
-  <article class="lead-story">
+  {% if lead %}    <article class="lead-story">
     <div class="lead-media">
-      {% if lead.image %}
-        <img src="{{ lead.image.url }}" alt="{{ lead.title }}">
-      {% else %}
-        <div class="headline-fallback">
-          <span>{{ lead.section|default:"Newsroom" }}</span>
-        </div>
-      {% endif %}
-      {% if not lead.is_published %}<span class="story-flag">Draft</span>{% endif %}
-    </div>
-    <div class="lead-body">
-      <div class="kicker">
+      <div class="lead-image">
+        {% if lead.image %}
+          <img src="{{ lead.image.url }}" alt="{{ lead.title }}">
+        {% else %}
+          <div class="lead-image-photo" role="img" aria-label="{{ lead.section|default:"Newsroom" }} headlinemark">
+            <span class="monogram">{{ lead.section|default:"Newsroom"|default:"NEWS"|slice:":1" }}</span>
+          </div>
+        {% endif %}
+      </div>
+      <div class="lead-body">
+        <div class="kicker">
         {% if lead.section %}
           <a href="{% url 'news_list' %}?section={{ lead.section|slugify }}">{{ lead.section }}</a>
         {% else %}
@@ -117,14 +116,18 @@
     {% for article in rest %}
     <article class="story-card">
       <div class="story-media">
-        {% if article.image %}
-          <img src="{{ article.image.url }}" alt="{{ article.title }}" loading="lazy">
-        {% else %}
-          <div class="headline-fallback">
-            <span>{{ article.section|default:"Newsroom" }}</span>
-          </div>
-        {% endif %}
-        {% if not article.is_published %}<span class="story-flag">Draft</span>{% endif %}
+        <div class="story-image">
+          {% if article.image %}
+            <img src="{{ article.image.url }}" alt="{{ article.title }}" loading="lazy">
+          {% else %}
+            <div class="story-image-photo" role="img" aria-label="{{ article.section|default:"Newsroom" }} headlinemark">
+              <span class="monogram">{{ article.section|default:"Newsroom"|default:"NEWS"|slice:":1" }}</span>
+            </div>
+          {% endif %}
+        </div>
+        <div class="story-body">
+          {% if not article.is_published %}<span class="story-flag">Draft</span>{% endif %}
+        </div>
       </div>
 
       <div class="story-text">
