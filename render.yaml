@@ -1,0 +1,54 @@
+# Render blueprint - https://render.com/docs/blueprint-spec
+#
+# One free web service. Render has no managed MySQL, so the database lives
+# on Aiven's free MySQL plan and uploaded images live in Cloudflare R2;
+# both are wired up through the environment variables below.
+#
+# Values marked `sync: false` are blank in this file on purpose: Render
+# prompts for them once in the dashboard when the blueprint is created,
+# and keeps them out of the repository afterwards.
+services:
+  - type: web
+    name: subscription-desk
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    healthCheckPath: /accounts/login/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      # Render's native Python build has no MySQL headers to compile
+      # mysqlclient against; PyMySQL is the pure-Python driver.
+      - key: DJANGO_DB_DRIVER
+        value: pymysql
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        sync: false
+      # Aiven free MySQL, e.g.
+      # mysql://avnadmin:PASSWORD@mysql-xxxx.aivencloud.com:12345/defaultdb
+      - key: DATABASE_URL
+        sync: false
+      # Aiven's CA certificate, uploaded as a Secret File at this path.
+      - key: DB_SSL_CA_PATH
+        value: /etc/secrets/aiven-ca.pem
+      # Cloudflare R2 (S3-compatible) for article images.
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_STORAGE_BUCKET_NAME
+        sync: false
+      - key: AWS_S3_ENDPOINT_URL
+        sync: false
+      - key: AWS_S3_CUSTOM_DOMAIN
+        sync: false
+      - key: AWS_S3_REGION_NAME
+        value: auto
+      - key: AWS_QUERYSTRING_AUTH
+        value: "false"

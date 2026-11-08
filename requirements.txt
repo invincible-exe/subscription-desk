@@ -1,5 +1,8 @@
 Django>=5.1
 mysqlclient>=2.2
+# Pure-Python fallback for hosts without MySQL build headers (Render);
+# enabled with DJANGO_DB_DRIVER=pymysql.
+PyMySQL[rsa]>=1.1
 python-dotenv>=1.0
 requests>=2.31
 Pillow>=10.0

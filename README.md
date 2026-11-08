@@ -286,6 +286,48 @@ DATABASE_URL=mysql://user:PASSWORD@HOST:3306/subscription_db
 
 Then run `.venv/bin/python manage.py migrate` against it. No code changes.
 
+### Managed MySQL over TLS
+
+Managed providers (Aiven, ...) only accept TLS connections. Point
+`DB_SSL_CA_PATH` at the CA certificate they give you:
+
+```env
+DB_SSL_CA_PATH=/etc/secrets/aiven-ca.pem
+```
+
+## Deploying to Render
+
+`render.yaml` describes a free Render web service. Render has no managed
+MySQL, so the pieces are:
+
+| What | Where | Cost |
+| --- | --- | --- |
+| Django app | Render free web service | $0 (sleeps after 15 min idle) |
+| MySQL 8.4 | Aiven free plan | $0 |
+| Article images | Cloudflare R2 | $0 (10 GB, free egress) |
+
+`DJANGO_DB_DRIVER=pymysql` is set in the blueprint because Render's native
+Python build has no MySQL headers to compile `mysqlclient` against; the
+pure-Python driver talks to the same backend.
+
+1. Render → **New → Blueprint**, pick this repository. Render reads
+   `render.yaml`.
+2. Fill the `sync: false` values: Aiven's `DATABASE_URL`, the service URL in
+   `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS`
+   (`https://<name>.onrender.com`), and the R2 credentials.
+3. Add Aiven's CA certificate as a Secret File named `aiven-ca.pem`
+   (Environment → Secret Files).
+4. Deploy. `migrate` runs as part of the start command.
+
+Then create the admin login and import the archive once, from your machine,
+against the hosted database (`DATABASE_URL` + `DB_SSL_CA_PATH` pointing at a
+downloaded copy of the certificate):
+
+```bash
+DATABASE_URL=mysql://... DB_SSL_CA_PATH=~/aiven-ca.pem python manage.py createsuperuser
+DATABASE_URL=mysql://... DB_SSL_CA_PATH=~/aiven-ca.pem python manage.py fetch_news --backfill
+```
+
 ## Paystack configuration
 
 ```env

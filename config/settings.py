@@ -93,6 +93,15 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 # ------------------------------------------------------------ database
+# Connection options shared by both branches below. Managed MySQL (Aiven,
+# PlanetScale, ...) only accepts TLS: point DB_SSL_CA_PATH at the CA
+# certificate the provider gives you (a Render Secret File, for example).
+_db_options = {"charset": "utf8mb4"}
+_db_ssl_ca = os.environ.get("DB_SSL_CA_PATH", "").strip()
+if _db_ssl_ca:
+    _db_options["ssl"] = {"ca": _db_ssl_ca}
+
+
 def _database_from_url(url: str) -> dict:
     """Parse mysql:// / mysqlclient:// URLs."""
     parsed = urlparse(url)
@@ -104,7 +113,7 @@ def _database_from_url(url: str) -> dict:
         "HOST": parsed.hostname or "127.0.0.1",
         "PORT": str(parsed.port or 3306),
         "CONN_MAX_AGE": 60,
-        "OPTIONS": {"charset": "utf8mb4"},
+        "OPTIONS": dict(_db_options),
     }
 
 
@@ -124,7 +133,7 @@ else:
             "HOST": os.environ.get("DB_HOST", "127.0.0.1"),
             "PORT": os.environ.get("DB_PORT", "3307"),
             "CONN_MAX_AGE": 60,
-            "OPTIONS": {"charset": "utf8mb4"},
+            "OPTIONS": dict(_db_options),
         }
     }
 
