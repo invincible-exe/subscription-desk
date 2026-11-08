@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}{{ article.title }}{% endblock %}
+
+{% block content %}
+<article class="story">
+  <header class="story-head">
+    <div class="kicker kicker--story">
+      <a class="back-link" href="{% url 'news_list' %}">&larr; All news</a>
+      {% if article.section %}
+        <span class="kicker-dot" aria-hidden="true"></span>
+        <a href="{% url 'news_list' %}?section={{ section_slug }}">{{ article.section }}</a>
+      {% endif %}
+      {% if not article.is_published %}
+        <span class="kicker-dot" aria-hidden="true"></span>
+        <span class="story-flag story-flag--inline">Draft</span>
+      {% endif %}
+    </div>
+
+    <h2 class="story-headline">{{ article.title }}</h2>
+
+    {% if can_read %}
+      {% if article.teaser %}<p class="standfirst">{{ article.teaser }}</p>{% endif %}
+    {% else %}
+      <p class="standfirst">{{ article.teaser|default:article.body|truncatewords:40 }}</p>
+    {% endif %}
+
+    <div class="byline">
+      <time datetime="{{ article.published_at|date:'Y-m-d' }}">
+        {{ article.published_at|date:"d M Y" }}
+      </time>
+      <span class="byline-dot" aria-hidden="true"></span>
+      <span>{{ article.published_at|date:"H:i" }} EAT</span>
+      {% if article.source == "feed" %}
+        <span class="byline-dot" aria-hidden="true"></span>
+        <span>Wire report</span>
+      {% elif article.author %}
+        <span class="byline-dot" aria-hidden="true"></span>
+        <span>{{ article.author.display_name }}</span>
+      {% endif %}
+    </div>
+  </header>
+
+  <figure class="story-figure">
+    {% if article.image %}
+      <img src="{{ article.image.url }}" alt="{{ article.title }}">
+    {% else %}
+      <div class="headline-fallback headline-fallback--wide">
+        <span>{{ article.section|default:"Newsroom" }}</span>
+      </div>
+    {% endif %}
+  </figure>
+
+  {% if can_read %}
+    <div class="article-body">{{ article.body|linebreaks }}</div>
+  {% else %}
+    <aside class="paywall">
+      <div class="eyebrow">The rest of this story</div>
+      <h4>Subscribers read the whole thing</h4>
+      <p>
+        Choose a package to unlock every article on every desk, your
+        receipts and your renewals.
+      </p>
+      <div class="paywall-actions">
+        <a class="btn btn-press" href="{% url 'plan_list' %}">See packages</a>
+        <a class="btn btn-outline-ink" href="{% url 'news_list' %}">Back to the newsroom</a>
+      </div>
+    </aside>
+  {% endif %}
+
+  {% if article.source_url %}
+    <footer class="story-source">
+      {% if article.source == "feed" %}
+        <span>Source</span>
+        <a href="{{ article.source_url }}" rel="noopener noreferrer" target="_blank">
+          read the original <span aria-hidden="true">&rarr;</span>
+        </a>
+      {% else %}
+        <span>Link</span>
+        <a href="{{ article.source_url }}" rel="noopener noreferrer" target="_blank">
+          {{ article.source_url }}
+        </a>
+      {% endif %}
+    </footer>
+  {% endif %}
+</article>
+{% endblock %}

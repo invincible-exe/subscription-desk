@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="eyebrow">My subscription</div>
+<div class="section-head">
+  <h2>{% if subscriber %}Hello, {{ subscriber.first_name }}{% else %}Your account{% endif %}</h2>
+  <span class="sub">Manage your plan, see your payments, renew in a minute</span>
+</div>
+
+{% if subscriber %}
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Current access</h3>
+      {% if subscription %}
+        <span class="badge-soft badge-active">{{ subscription.status_label }}</span>
+      {% else %}
+        <span class="badge-soft badge-no-subscription">{{ subscriber.subscription_status_label }}</span>
+      {% endif %}
+    </div>
+    <div class="panel-body">
+      {% if subscription %}
+        <div class="row g-4 align-items-end">
+          <div class="col-sm-4">
+            <div class="label muted-note" style="text-transform:uppercase; letter-spacing:.14em; font-size:11px;">Plan</div>
+            <div style="font-family:var(--font-display); font-size:26px;">{{ subscription.plan.name }}</div>
+          </div>
+          <div class="col-sm-4">
+            <div class="label muted-note" style="text-transform:uppercase; letter-spacing:.14em; font-size:11px;">Expires</div>
+            <div style="font-family:var(--font-display); font-size:26px;">{{ subscription.end_date|date:"d M Y" }}</div>
+          </div>
+          <div class="col-sm-4">
+            <div class="label muted-note" style="text-transform:uppercase; letter-spacing:.14em; font-size:11px;">Days left</div>
+            <div style="font-family:var(--font-display); font-size:26px;">{{ days_left }}</div>
+          </div>
+        </div>
+        {% if days_left <= 7 %}
+          <div class="alert alert-warning mt-4 mb-0 py-2" style="font-size:14px">
+            Your access ends in {{ days_left }} day{{ days_left|pluralize }}. Renew to keep reading without a gap.
+          </div>
+        {% endif %}
+      {% else %}
+        <div class="empty-state">
+          <h4>No live subscription</h4>
+          <p>Pick a plan below to start reading again.</p>
+          <a class="btn btn-press mt-2" href="{% url 'plan_list' %}">See plans</a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>Record details</h3></div>
+    <div class="panel-body">
+      <ul class="list-ruled mb-0">
+        <li><strong>Name</strong><span class="time">{{ subscriber.full_name }}</span></li>
+        <li><strong>E-mail</strong><span class="time">{{ subscriber.email }}</span></li>
+        <li><strong>Phone</strong><span class="time">{{ subscriber.phone|default:"-" }}</span></li>
+        <li><strong>Record #</strong><span class="time">{{ subscriber.pk }}</span></li>
+      </ul>
+      <div class="muted-note mt-3">
+        Something wrong here? Raise a complaint and staff will correct it on
+        your record - every change is logged.
+      </div>
+      <a class="btn btn-outline-ink btn-sm mt-2" href="{% url 'complaint_create' %}">Raise a complaint</a>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h3>Payment history</h3>
+    <a class="small" href="{% url 'transaction_list' %}">All transactions</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Reference</th>
+          <th>Plan</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Paid</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for payment in payments %}
+        <tr>
+          <td><a href="{% url 'payment_result' payment.reference %}">{{ payment.reference }}</a></td>
+          <td>{{ payment.plan.name }}</td>
+          <td>{{ payment.amount_label }}</td>
+          <td><span class="badge-soft badge-{{ payment.status }}">{{ payment.status_label }}</span></td>
+          <td class="muted-note">{{ payment.paid_at|date:"d M Y H:i"|default:"-" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-center muted-note py-4">No payments yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h3>Renew or upgrade</h3>
+    <a class="small" href="{% url 'plan_list' %}">Compare plans</a>
+  </div>
+  <div class="panel-body">
+    <div class="row g-3">
+      {% for plan in plans %}
+      <div class="col-md-3">
+        <div class="border rounded p-3 h-100 d-flex flex-column">
+          <strong>{{ plan.name }}</strong>
+          <div class="muted-note mb-3">{{ plan.price_label }} / {{ plan.duration_days }} days</div>
+          <form method="post" action="{% url 'plan_pay' plan.pk %}" class="mt-auto">
+            {% csrf_token %}
+            <button class="btn btn-press btn-sm w-100" type="submit">Pay with Paystack</button>
+          </form>
+        </div>
+      </div>
+      {% empty %}
+      <div class="col-12 muted-note">No plans available yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

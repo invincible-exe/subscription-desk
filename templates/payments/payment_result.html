@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="eyebrow">Transaction</div>
+<div class="section-head">
+  <h2>{{ payment.reference }}</h2>
+  <span class="badge-soft badge-{{ payment.status }}">{{ payment.status_label }}</span>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h3>Receipt</h3></div>
+    <div class="panel-body">
+      <ul class="list-ruled mb-0">
+        <li><strong>Reader</strong><span class="time">
+          <a href="{% url 'subscriber_detail' payment.subscriber.pk %}">{{ payment.subscriber.full_name }}</a>
+        </span></li>
+        <li><strong>Plan</strong><span class="time">{{ payment.plan.name }}</span></li>
+        <li><strong>Amount</strong><span class="time">{{ payment.amount_label }}</span></li>
+        <li><strong>Channel</strong><span class="time">{{ payment.get_channel_display }}</span></li>
+        <li><strong>Created</strong><span class="time">{{ payment.created_at|date:"d M Y H:i" }}</span></li>
+        <li><strong>Paid</strong><span class="time">{{ payment.paid_at|date:"d M Y H:i"|default:"-" }}</span></li>
+        {% if payment.subscription %}
+        <li><strong>Access extended to</strong><span class="time">{{ payment.subscription.end_date|date:"d M Y" }}</span></li>
+        {% endif %}
+        <li><strong>Gateway response</strong><span class="time">{{ payment.gateway_response|default:"-" }}</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>What happens next</h3></div>
+    <div class="panel-body">
+      {% if payment.is_successful %}
+        <p>Access is live. The reader's subscription now runs to
+          <strong>{{ payment.subscription.end_date|date:"d M Y" }}</strong> and the
+          confirmation is written to the audit trail.</p>
+        <a class="btn btn-press" href="{% url 'dashboard' %}">Back to dashboard</a>
+      {% elif payment.status == 'pending' %}
+        <p>This transaction has not been confirmed yet. Paystack notifies this
+          system twice - once when the buyer returns, once by webhook - so the
+          payment settles even if the browser is closed.</p>
+        <a class="btn btn-outline-ink" href="{% url 'payment_callback' %}?reference={{ payment.reference }}">Re-check with Paystack</a>
+      {% else %}
+        <p>No money was taken. The reader can try again, or the support desk can
+          record an offline payment from their record screen.</p>
+        <a class="btn btn-press" href="{% url 'plan_list' %}{% if payment %}?subscriber={{ payment.subscriber.pk }}{% endif %}">Try again</a>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

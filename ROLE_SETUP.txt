@@ -1,0 +1,149 @@
+================================================================
+SETTING UP ROLES — Secure Subscription Management System
+================================================================
+
+Roles in this project are DATA, not code. Each role is a row in the
+accounts.Role table, and every check (which dashboard you land on,
+which screens you may open) reads from that row. Adding or changing
+a role needs no code change and no redeploy.
+
+The three seeded roles:
+
+    name          label             dashboard
+    ----------    -------------     --------------------
+    admin         Administrator     dashboard_admin
+    staff         Support Staff     dashboard_staff
+    subscriber    Reader            dashboard_subscriber
+
+
+----------------------------------------------------------------
+1. INITIAL SETUP (one time)
+----------------------------------------------------------------
+
+Install and configure the project first (see README.md), then:
+
+    .venv/bin/python manage.py migrate
+
+Migration accounts/0002_roles_are_data.py creates the three roles
+above with their capability flags.
+
+Optional — seed demo data (plans, staff logins, 12 readers):
+
+    .venv/bin/python manage.py seed_demo
+
+Demo logins (password: Demo@1234):
+
+    Administrator   admin
+    Support staff   support
+    Reader          amina.wanjiku@example.com
+
+
+----------------------------------------------------------------
+2. CREATE OR EDIT A ROLE
+----------------------------------------------------------------
+
+Two places, both work:
+
+A) Django admin -> Accounts -> Roles
+   (create, rename, retire)
+
+   Fields:
+
+   * name        Stable slug key referenced by code/tests,
+                 e.g. "editor". Must be unique.
+   * label       Shown to people, e.g. "Editor".
+   * dashboard   URL name opened after login, e.g.
+                 "dashboard_staff". Role.clean() rejects a name
+                 that does not reverse.
+   * is_administrator   Opens administrator-only screens
+                         (user roles, dashboards).
+   * is_support_staff   Opens the subscriber register and the
+                         support portal.
+   * is_reader          A reading subscriber: plans, payments
+                         and receipts.
+   * is_default   Role given to accounts that do not name one
+                 (signup, staff-created logins).
+                 EXACTLY ONE active role may hold this —
+                 Role.save() clears the flag on all others.
+   * is_active    Untick to retire a role: existing accounts
+                 keep it, but it can no longer be assigned.
+
+B) /accounts/users/  (admin-only "User roles" screen)
+   Assigns existing roles to users — no shell or admin needed.
+
+Assign a role to a single user via the Django admin user form
+(admin -> Users -> select user -> Role) as well.
+
+
+----------------------------------------------------------------
+3. GUARDING VIEWS
+----------------------------------------------------------------
+
+Decorators live in accounts/decorators.py:
+
+    from accounts.decorators import (
+        admin_required,
+        staff_required,
+        any_role_required,
+    )
+
+    @admin_required        # role.is_administrator (or superuser)
+    def my_view(request):
+        ...
+
+    @staff_required        # administrator OR support staff
+    def other_view(request):
+        ...
+
+No role *name* is hard-coded: the guards check the capability
+flags on the Role row. Superusers always pass every guard.
+
+Where users land after login is the role's `dashboard` URL name;
+if that route is missing, the fallback uses the capability flags
+(a bad data row cannot lock anyone out).
+
+
+----------------------------------------------------------------
+4. ADDING A BRAND-NEW ROLE (example: "editor")
+----------------------------------------------------------------
+
+  1. Django admin -> Accounts -> Roles -> Add role
+  2. name        = editor
+     label       = Editor
+     dashboard   = dashboard_staff        (an existing route)
+     tick the capability flags the role needs
+     leave is_default unticked
+     is_active   = on
+  3. Assign it to users at /accounts/users/ (or the admin user
+     form).
+  4. If the new role should guard new screens, decorate the view
+     with role_required(lambda u: <flag check>) or add a flag.
+
+Verify with:
+
+    .venv/bin/python manage.py test
+
+(RoleRoutingTests and RoleSwitcherTests cover this behaviour.)
+
+
+----------------------------------------------------------------
+5. GOTCHAS
+----------------------------------------------------------------
+
+* No active role with is_default=True -> Role.get_default()
+  raises ImproperlyConfigured and account creation fails.
+  Set it on exactly one role before creating users.
+
+* A retired role (is_active=False) stays on existing accounts
+  but is not offered in the role switcher or accepted on submit.
+
+* Retiring the role a user currently holds does not change that
+  user — it only stops new assignments.
+
+* Deleting a Role row is blocked while users still hold it
+  (user.role is on_delete=PROTECT). Retire it instead.
+
+* Changing a role's capability flags takes effect immediately on
+  the next request — no restart needed.
+
+================================================================

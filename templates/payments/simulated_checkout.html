@@ -1,0 +1,62 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout · {{ payment.reference }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body style="background:#f2f2f2; display:grid; place-items:center; min-height:100vh; padding:24px;">
+
+  <div style="width:100%; max-width:420px;">
+    <div style="background:#0b1437; color:#fff; padding:18px 22px; display:flex; justify-content:space-between; align-items:center; border-radius:6px 6px 0 0;">
+      <strong style="font-size:18px; letter-spacing:.02em;">Paystack</strong>
+      <span style="font-size:12px; opacity:.75;">Secure checkout</span>
+    </div>
+
+    <div style="background:#fff; border:1px solid #e5e5e5; border-top:0; border-radius:0 0 6px 6px; padding:24px 22px;">
+      <div class="d-flex justify-content-between mb-3" style="font-size:14px;">
+        <span style="color:#666">Amount</span>
+        <strong style="font-size:16px;">{{ payment.amount_label }}</strong>
+      </div>
+      <div class="d-flex justify-content-between mb-3" style="font-size:14px;">
+        <span style="color:#666">Plan</span>
+        <span>{{ payment.plan.name }}</span>
+      </div>
+      <div class="d-flex justify-content-between mb-4" style="font-size:14px;">
+        <span style="color:#666">Reference</span>
+        <span style="font-family:monospace;">{{ payment.reference }}</span>
+      </div>
+
+      {% if paystack_live %}
+      <div class="mb-3" style="font-size:13px; color:#666;">
+        Complete the card challenge in the Paystack window that opened.
+      </div>
+      {% else %}
+      <div class="alert alert-info py-2" style="font-size:13px;">
+        Sandbox checkout - this stand-in replaces the hosted Paystack page so the
+        flow can be demonstrated without moving money.
+      </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'payment_simulate_decision' payment.reference %}">
+        {% csrf_token %}
+        <input type="hidden" name="decision" value="success" id="decisionInput">
+        <button class="btn btn-press w-100 mb-2 py-2" type="submit" onclick="document.getElementById('decisionInput').value='success'">
+          Approve payment
+        </button>
+        <button class="btn btn-outline-ink w-100 py-2" type="submit" onclick="document.getElementById('decisionInput').value='failure'">
+          Decline payment
+        </button>
+      </form>
+
+      <div class="text-center mt-4" style="font-size:12.5px; color:#888;">
+        <a href="{% url 'payment_result' payment.reference %}">Return without paying</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

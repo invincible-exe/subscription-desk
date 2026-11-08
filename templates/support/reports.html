@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="eyebrow">Management</div>
+<div class="section-head">
+  <h2>Reports &amp; exports</h2>
+  <span class="sub">Pick a period, read the totals, download the book for the spreadsheet</span>
+</div>
+
+<section class="panel">
+  <div class="panel-body">
+    <form method="get" action="{% url 'reports_index' %}" class="row g-3 align-items-end">
+      <div class="col-sm-3">
+        <label class="form-label" for="id_from">From</label>
+        <input class="form-control" type="date" id="id_from" name="from" value="{{ start|date:'Y-m-d' }}">
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label" for="id_to">To</label>
+        <input class="form-control" type="date" id="id_to" name="to" value="{{ end|date:'Y-m-d' }}">
+      </div>
+      <div class="col-sm-6 d-flex gap-2 flex-wrap">
+        <button class="btn btn-ink" type="submit">Apply period</button>
+        <a class="btn btn-outline-ink" href="{% url 'export_transactions' %}?from={{ start|date:'Y-m-d' }}&amp;to={{ end|date:'Y-m-d' }}">Transactions CSV</a>
+        <a class="btn btn-outline-ink" href="{% url 'export_subscribers' %}">Subscribers CSV</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<div class="stat-grid">
+  <div class="stat">
+    <div class="label">Revenue in period</div>
+    <div class="value">KES {{ summary.revenue|floatformat:0 }}</div>
+    <div class="note">Successful payments only</div>
+  </div>
+  <div class="stat">
+    <div class="label">Transactions</div>
+    <div class="value">{{ summary.transactions }}</div>
+    <div class="note">{{ summary.pending }} pending &middot; {{ summary.failed }} failed</div>
+  </div>
+  <div class="stat">
+    <div class="label">New readers</div>
+    <div class="value">{{ summary.new_subscribers }}</div>
+    <div class="note">Records created in the period</div>
+  </div>
+  <div class="stat">
+    <div class="label">Live subscriptions</div>
+    <div class="value">{{ summary.active_subscriptions }}</div>
+    <div class="note">{{ summary.expiring_soon }} expiring within 7 days</div>
+  </div>
+  <div class="stat {% if summary.open_complaints %}alert{% endif %}">
+    <div class="label">Open complaints</div>
+    <div class="value">{{ summary.open_complaints }}</div>
+    <div class="note"><a href="{% url 'complaint_list' %}">Open the complaint desk</a></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Revenue by plan</h3>
+      <span class="muted-note">{{ start|date:"d M Y" }} &ndash; {{ end|date:"d M Y" }}</span>
+    </div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Plan</th><th class="text-end">Paid</th><th class="text-end">Count</th></tr></thead>
+        <tbody>
+          {% for row in by_plan %}
+          <tr>
+            <td>{{ row.plan__name }}</td>
+            <td class="text-end">KES {{ row.revenue|floatformat:2 }}</td>
+            <td class="text-end">{{ row.count }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="3" class="text-center muted-note py-4">No successful payments in this period.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Where the money came from</h3>
+      <span class="muted-note">Paystack vs. staff-captured</span>
+    </div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Channel</th><th class="text-end">Revenue</th><th class="text-end">Count</th></tr></thead>
+        <tbody>
+          {% for row in by_channel %}
+          <tr>
+            <td>{{ row.label }}</td>
+            <td class="text-end">KES {{ row.revenue|floatformat:2 }}</td>
+            <td class="text-end">{{ row.count }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="3" class="text-center muted-note py-4">Nothing collected in this period.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h3>Latest recorded actions</h3>
+    <a class="small" href="{% url 'audit_trail' %}">Full trail</a>
+  </div>
+  <div class="panel-body">
+    <ul class="list-ruled mb-0">
+      {% for entry in recent_audit %}
+      <li>
+        <span class="time">{{ entry.created_at|timesince }} ago</span>
+        <strong>{{ entry.action }}</strong><br>
+        {{ entry.message|truncatechars:120 }}
+      </li>
+      {% empty %}
+      <li class="muted-note">Nothing recorded yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endblock %}

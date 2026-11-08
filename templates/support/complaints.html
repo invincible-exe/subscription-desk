@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="eyebrow">{% if staff %}Complaint desk{% else %}Support{% endif %}</div>
+<div class="section-head">
+  <h2>{{ page_title }}</h2>
+  <span class="sub">
+    {% if staff %}
+      Tickets raised from the site - reply, move them along, and every change is audited
+    {% else %}
+      Tell us what went wrong and staff will reply on the ticket
+    {% endif %}
+  </span>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a class="btn btn-press" href="{% url 'complaint_create' %}">Raise a complaint</a>
+
+  {% if staff %}
+    {% for value, label, count in status_tabs %}
+      <a class="btn btn-outline-ink {% if status == value %}active{% endif %}"
+         href="{% url 'complaint_list' %}{% if value %}?status={{ value }}{% endif %}">{{ label }} ({{ count }})</a>
+    {% endfor %}
+  {% endif %}
+</div>
+
+<section class="panel">
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Ticket</th>
+          <th>Subject</th>
+          {% if staff %}<th>Reader</th>{% endif %}
+          <th>Status</th>
+          <th>Opened</th>
+          <th>Last reply</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for complaint in complaints %}
+        <tr>
+          <td class="muted-note">{{ complaint.reference }}</td>
+          <td class="who">
+            <a href="{% url 'complaint_detail' complaint.pk %}">{{ complaint.subject }}</a>
+            <small>{{ complaint.reporter.display_name|default:"-" }}</small>
+          </td>
+          {% if staff %}
+            <td>{{ complaint.subscriber.full_name|default:"-" }}</td>
+          {% endif %}
+          <td>
+            <span class="badge-soft badge-{{ complaint.status|slugify }}">{{ complaint.status_label }}</span>
+          </td>
+          <td class="muted-note">{{ complaint.created_at|date:"d M Y" }}</td>
+          <td class="muted-note">
+            {% if complaint.last_reply %}{{ complaint.last_reply.created_at|timesince }} ago{% else %}-{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6">
+            <div class="empty-state">
+              <h4>Nothing here yet</h4>
+              <p>
+                {% if staff %}
+                  No tickets match this filter. When a reader reports a problem it lands on this desk.
+                {% else %}
+                  You have not raised anything yet. If a payment, your record or your access looks wrong, open a ticket and staff will answer here.
+                {% endif %}
+              </p>
+              <a class="btn btn-press btn-sm mt-2" href="{% url 'complaint_create' %}">Raise a complaint</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

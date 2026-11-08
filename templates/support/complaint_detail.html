@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}{{ complaint.reference }}{% endblock %}
+
+{% block content %}
+<div class="eyebrow">Ticket {{ complaint.reference }}</div>
+<div class="section-head">
+  <h2>{{ complaint.subject }}</h2>
+  <span class="sub">
+    Opened {{ complaint.created_at|date:"d M Y H:i" }}
+    {% if complaint.subscriber %} · {{ complaint.subscriber.full_name }}{% endif %}
+    {% if complaint.assigned_to %} · assigned to {{ complaint.assigned_to.display_name }}{% endif %}
+  </span>
+</div>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+  <span class="badge-soft badge-{{ complaint.status|slugify }}">{{ complaint.status_label }}</span>
+  <a class="btn btn-sm btn-outline-ink" href="{% url 'complaint_list' %}">Back to tickets</a>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Conversation</h3>
+      <span class="muted-note">{{ thread|length }} message{{ thread|length|pluralize }}</span>
+    </div>
+    <div class="panel-body">
+      <div class="border-bottom pb-3 mb-3">
+        <div class="d-flex justify-content-between">
+          <strong>{{ complaint.reporter.display_name|default:"Reader" }}</strong>
+          <span class="muted-note">{{ complaint.created_at|date:"d M Y H:i" }}</span>
+        </div>
+        <div class="mt-2" style="white-space: pre-wrap">{{ complaint.body }}</div>
+      </div>
+
+      {% for message in thread %}
+        <div class="border-bottom pb-3 {% if not forloop.last %}mb-3{% endif %}">
+          <div class="d-flex justify-content-between">
+            <strong>{{ message.who }}</strong>
+            <span class="muted-note">{{ message.created_at|date:"d M Y H:i" }}</span>
+          </div>
+          <div class="mt-2" style="white-space: pre-wrap">{{ message.body }}</div>
+        </div>
+      {% empty %}
+        <div class="muted-note">No replies yet.</div>
+      {% endfor %}
+
+      <form method="post" action="{% url 'complaint_detail' complaint.pk %}" class="mt-4">
+        {% csrf_token %}
+        <div class="mb-2">
+          <label class="form-label" for="{{ reply_form.body.id_for_label }}">{% if staff %}Reply as {{ user.display_name }}{% else %}Add to the ticket{% endif %}</label>
+          {{ reply_form.body }}
+          {% for error in reply_form.body.errors %}
+            <div class="text-danger small">{{ error }}</div>
+          {% endfor %}
+        </div>
+        <button class="btn btn-press btn-sm" type="submit">Post reply</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>Ticket</h3></div>
+    <div class="panel-body">
+      <ul class="list-ruled mb-0">
+        <li><strong>Reference</strong><span class="time">{{ complaint.reference }}</span></li>
+        <li><strong>Status</strong><span class="time">{{ complaint.status_label }}</span></li>
+        <li><strong>Raised by</strong><span class="time">{{ complaint.reporter.display_name|default:"-" }}</span></li>
+        <li><strong>Reader record</strong><span class="time">{% if complaint.subscriber %}#{{ complaint.subscriber.pk }} {{ complaint.subscriber.full_name }}{% else %}-{% endif %}</span></li>
+        <li><strong>Opened</strong><span class="time">{{ complaint.created_at|date:"d M Y H:i" }}</span></li>
+        {% if complaint.resolved_at %}
+          <li><strong>Resolved</strong><span class="time">{{ complaint.resolved_at|date:"d M Y H:i" }}</span></li>
+        {% endif %}
+      </ul>
+
+      {% if staff %}
+        <form method="post" action="{% url 'complaint_status' complaint.pk %}" class="mt-4">
+          {% csrf_token %}
+          <label class="form-label" for="{{ status_form.status.id_for_label }}">Change status</label>
+          <div class="input-group">
+            {{ status_form.status }}
+            <button class="btn btn-ink" type="submit">Update</button>
+          </div>
+        </form>
+      {% else %}
+        <div class="muted-note mt-3" style="font-size:13px">
+          Staff update the status here. You will see the change the next time
+          you open this ticket.
+        </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

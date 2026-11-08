@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="eyebrow">Money</div>
+<div class="section-head">
+  <h2>Transactions</h2>
+  <span class="sub">Every attempt is kept, successful or not</span>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <form method="get" class="d-flex gap-2 flex-wrap w-100">
+      <input class="form-control" style="max-width:300px" type="search" name="q"
+             placeholder="Reference or reader" value="{{ q }}">
+      <select class="form-select" style="max-width:180px" name="status" onchange="this.form.submit()">
+        <option value="">All statuses</option>
+        {% for value, label in statuses %}
+          <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-ink btn-sm" type="submit">Filter</button>
+      {% if q or status_filter %}<a class="btn btn-sm btn-outline-ink" href="{% url 'transaction_list' %}">Clear</a>{% endif %}
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Reference</th>
+          <th>Reader</th>
+          <th>Plan</th>
+          <th>Amount</th>
+          <th>Channel</th>
+          <th>Status</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for payment in payments %}
+        <tr>
+          <td><a href="{% url 'payment_result' payment.reference %}">{{ payment.reference }}</a></td>
+          <td class="who">{{ payment.subscriber.full_name }}</td>
+          <td>{{ payment.plan.name }}</td>
+          <td>{{ payment.amount_label }}</td>
+          <td>{{ payment.get_channel_display }}</td>
+          <td><span class="badge-soft badge-{{ payment.status }}">{{ payment.status_label }}</span></td>
+          <td class="muted-note">{{ payment.created_at|date:"d M Y H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7">
+            <div class="empty-state">
+              <h4>No transactions</h4>
+              <p>Payments will appear here as soon as readers start subscribing.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

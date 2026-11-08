@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="eyebrow">Access control</div>
+<div class="section-head">
+  <h2>User roles</h2>
+  <span class="sub">
+    A role decides which dashboard someone lands on and which screens they may
+    open. Every change &mdash; including deletions &mdash; is written to the
+    audit trail.
+  </span>
+</div>
+
+<section class="panel">
+  <div class="panel-head"><h3>{{ users|length }} accounts</h3></div>
+  <div class="panel-body">
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Person</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for person in users %}
+            <tr>
+              <td>
+                <strong>{{ person.display_name }}</strong>
+                <div class="muted-note">{{ person.username }}</div>
+              </td>
+              <td>
+                {% if person.pk == user.pk %}
+                  <select class="form-select" name="role_{{ person.pk }}" disabled>
+                    <option selected>{{ person.role.label }}</option>
+                  </select>
+                  <div class="form-text">You cannot change your own role.</div>
+                {% else %}
+                  <select class="form-select" name="role_{{ person.pk }}">
+                    {% for option in roles %}
+                      <option value="{{ option.pk }}" {% if person.role_id == option.pk %}selected{% endif %}>{{ option.label }}</option>
+                    {% endfor %}
+                  </select>
+                {% endif %}
+              </td>
+              <td>
+                {% if person.is_active %}
+                  <span class="badge-soft">Active</span>
+                {% else %}
+                  <span class="badge-soft">Deactivated</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                {% if person.pk == user.pk %}
+                  <span class="muted-note">You</span>
+                {% else %}
+                  <button
+                    class="btn btn-sm btn-outline-danger"
+                    type="submit" name="delete" value="{{ person.pk }}"
+                    onclick="return confirm('Delete {{ person.display_name|escapejs }} ({{ person.username|escapejs }})? Their login is removed; the reader record and the audit trail are kept.')"
+                  >Delete</button>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <button class="btn btn-press mt-3" type="submit">Save roles</button>
+    </form>
+  </div>
+</section>
+
+{% endblock %}

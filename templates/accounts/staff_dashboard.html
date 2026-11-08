@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="eyebrow">Support desk</div>
+<div class="section-head">
+  <h2>Today's queue</h2>
+  <span class="sub">Verify payments, correct records, keep readers unblocked</span>
+</div>
+
+<div class="stat-grid">
+  <div class="stat">
+    <div class="label">Readers on file</div>
+    <div class="value">{{ metrics.subscribers }}</div>
+    <div class="note">Active records</div>
+  </div>
+  <div class="stat {% if metrics.pending_payments %}alert{% endif %}">
+    <div class="label">Payments to verify</div>
+    <div class="value">{{ metrics.pending_payments }}</div>
+    <div class="note">Awaiting confirmation</div>
+  </div>
+  <div class="stat">
+    <div class="label">Expiring in 7 days</div>
+    <div class="value">{{ metrics.expiring_soon }}</div>
+    <div class="note">Call or e-mail for renewal</div>
+  </div>
+  <div class="stat">
+    <div class="label">Verified today</div>
+    <div class="value">{{ metrics.today_verified }}</div>
+    <div class="note">Manual payments confirmed</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Find a reader</h3>
+      <a class="small" href="{% url 'support_portal' %}">Open support portal</a>
+    </div>
+    <div class="panel-body">
+      <form method="get" action="{% url 'support_portal' %}">
+        <div class="input-group">
+          <input class="form-control" type="search" name="q" placeholder="Name, e-mail or phone number">
+          <button class="btn btn-ink" type="submit">Search</button>
+        </div>
+        <div class="muted-note mt-2">
+          Searching before typing is what keeps duplicates out of the register.
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Expiring soon</h3>
+    </div>
+    <div class="panel-body">
+      {% if expiring %}
+        <ul class="list-ruled mb-0">
+          {% for subscription in expiring %}
+          <li>
+            <span class="time">{{ subscription.end_date }}</span>
+            <a href="{% url 'support_record' subscription.subscriber.pk %}">{{ subscription.subscriber.full_name }}</a>
+            &middot; {{ subscription.plan.name }}
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty-state">
+          <h4>Nothing expiring this week</h4>
+          <p>New renewals will show up here.</p>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h3>Payments waiting for confirmation</h3>
+    <a class="small" href="{% url 'transaction_list' %}">All transactions</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Reference</th>
+          <th>Reader</th>
+          <th>Plan</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Created</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for payment in pending_queue %}
+        <tr>
+          <td><a href="{% url 'payment_result' payment.reference %}">{{ payment.reference }}</a></td>
+          <td class="who">{{ payment.subscriber.full_name }}</td>
+          <td>{{ payment.plan.name }}</td>
+          <td>{{ payment.amount_label }}</td>
+          <td><span class="badge-soft badge-{{ payment.status }}">{{ payment.status_label }}</span></td>
+          <td class="muted-note">{{ payment.created_at|timesince }} ago</td>
+          <td><a class="btn btn-sm btn-outline-ink" href="{% url 'support_record' payment.subscriber.pk %}">Open record</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center muted-note py-4">Queue is clear.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

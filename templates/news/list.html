@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}News{% if active_section %} &middot; {{ active_section }}{% endif %}{% endblock %}
+
+{% block content %}
+{% if ticker %}
+<div class="ticker" aria-label="Latest headlines">
+  <span class="ticker-label"><span class="live-dot" aria-hidden="true"></span>Latest</span>
+  <div class="ticker-window">
+    <div class="ticker-track">
+      {% for item in ticker %}<a class="ticker-item" href="{{ item.url }}"><span class="ticker-desk">{{ item.desk }}</span>{{ item.title }}<time class="ticker-time" datetime="{{ item.published|date:'c' }}" data-ago>{{ item.published|timesince }} ago</time></a>{% endfor %}
+      {% if ticker|length > 1 %}{% for item in ticker %}<a class="ticker-item" href="{{ item.url }}" aria-hidden="true" tabindex="-1"><span class="ticker-desk">{{ item.desk }}</span>{{ item.title }}<time class="ticker-time" datetime="{{ item.published|date:'c' }}" data-ago>{{ item.published|timesince }} ago</time></a>{% endfor %}{% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="eyebrow">Newsroom{% if active_section %} &middot; {{ active_section }}{% endif %}</div>
+<div class="section-head">
+  <h2>{{ active_section|default:"Latest news" }}</h2>
+  <span class="sub">
+    {{ total_count }} {{ total_count|pluralize:"story,stories" }} &middot;
+    {% if can_read %}
+      your account unlocks every one, in full, as it is published.
+    {% else %}
+      the latest are free to read &mdash; subscribers get the whole newsroom.
+    {% endif %}
+  </span>
+</div>
+
+<nav class="desk-tabs" aria-label="News sections">
+  <a class="desk-tab{% if not active_slug %} is-on{% endif %}" href="{% url 'news_list' %}"
+     {% if not active_slug %}aria-current="page"{% endif %}>
+    All <span>{{ total_count }}</span>
+  </a>
+  {% for desk in sections %}
+  <a class="desk-tab{% if desk.is_active %} is-on{% endif %}"
+     href="{% url 'news_list' %}?section={{ desk.slug }}"
+     {% if desk.is_active %}aria-current="page"{% endif %}>
+    {{ desk.label }} <span>{{ desk.count }}</span>
+  </a>
+  {% endfor %}
+</nav>
+
+<div class="live-bar" data-live
+     data-url="{% url 'news_live' %}"
+     data-since="{{ latest_published|date:'c' }}"
+     {% if active_slug %}data-section="{{ active_slug }}"{% endif %}>
+  <span class="live-badge" data-live-badge><span class="live-dot" aria-hidden="true"></span>Live</span>
+  <span class="live-status" data-live-status aria-live="polite">Updated just now</span>
+  <button type="button" class="live-refresh" data-live-pill data-action="refresh">Refresh</button>
+</div>
+
+{% if top_headlines %}
+<section class="top-headlines" aria-label="Top headlines">
+  <div class="top-headlines-head">
+    <span class="eyebrow">Top headlines</span>
+    <span class="top-headlines-note">leading the newsroom &middot; updated first</span>
+  </div>
+  <ol class="top-list">
+    {% for item in top_headlines %}
+    <li class="top-item">
+      <a href="{{ item.get_absolute_url }}">
+        <span class="top-rank" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>
+        <span class="top-copy">
+          <span class="top-desk">{{ item.section|default:"Newsroom" }}</span>
+          <span class="top-title">{{ item.title }}</span>
+        </span>
+        <time class="top-time" datetime="{{ item.published_at|date:'c' }}" data-ago>{{ item.published_at|timesince }} ago</time>
+      </a>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+{% with lead=articles.0 rest=articles|slice:"1:" %}
+  {% if lead %}
+  <article class="lead-story">
+    <div class="lead-media">
+      {% if lead.image %}
+        <img src="{{ lead.image.url }}" alt="{{ lead.title }}">
+      {% else %}
+        <div class="headline-fallback">
+          <span>{{ lead.section|default:"Newsroom" }}</span>
+        </div>
+      {% endif %}
+      {% if not lead.is_published %}<span class="story-flag">Draft</span>{% endif %}
+    </div>
+    <div class="lead-body">
+      <div class="kicker">
+        {% if lead.section %}
+          <a href="{% url 'news_list' %}?section={{ lead.section|slugify }}">{{ lead.section }}</a>
+        {% else %}
+          <span>Newsroom</span>
+        {% endif %}
+        <span class="kicker-dot" aria-hidden="true"></span>
+        <time datetime="{{ lead.published_at|date:'c' }}" data-ago>{{ lead.published_at|date:"d M Y" }}</time>
+      </div>
+      <h3 class="lead-title"><a href="{{ lead.get_absolute_url }}">{{ lead.title }}</a></h3>
+      <p class="lead-teaser">{{ lead.teaser|default:lead.body|truncatewords:34 }}</p>
+      <div class="lead-foot">
+        <a class="read-on" href="{{ lead.get_absolute_url }}">
+          Read story <span aria-hidden="true">&rarr;</span>
+        </a>
+        {% if not can_read %}
+          <span class="muted-note">Subscribers read it in full</span>
+        {% endif %}
+      </div>
+    </div>
+  </article>
+  {% endif %}
+
+  {% if rest %}
+  <div class="story-grid" data-live-feed>
+    {% for article in rest %}
+    <article class="story-card">
+      <div class="story-media">
+        {% if article.image %}
+          <img src="{{ article.image.url }}" alt="{{ article.title }}" loading="lazy">
+        {% else %}
+          <div class="headline-fallback">
+            <span>{{ article.section|default:"Newsroom" }}</span>
+          </div>
+        {% endif %}
+        {% if not article.is_published %}<span class="story-flag">Draft</span>{% endif %}
+      </div>
+
+      <div class="story-text">
+        <div class="kicker">
+          {% if article.section %}
+            <a href="{% url 'news_list' %}?section={{ article.section|slugify }}">{{ article.section }}</a>
+          {% else %}
+            <span>Newsroom</span>
+          {% endif %}
+          <span class="kicker-dot" aria-hidden="true"></span>
+          <time datetime="{{ article.published_at|date:'c' }}" data-ago>{{ article.published_at|date:"d M Y" }}</time>
+        </div>
+        <h3 class="story-title">
+          <a href="{{ article.get_absolute_url }}">{{ article.title }}</a>
+        </h3>
+        <p class="story-teaser">{{ article.teaser|default:article.body|truncatewords:26 }}</p>
+      </div>
+
+      <div class="story-foot">
+        <a class="read-on" href="{{ article.get_absolute_url }}">
+          Read story <span aria-hidden="true">&rarr;</span>
+        </a>
+        {% if article.source == "feed" %}
+          <span class="muted-note">Wire</span>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if not lead %}
+  <div class="empty-state empty-state--news">
+    {% if active_section %}
+      <div class="eyebrow eyebrow--center">Nothing here yet</div>
+      <h4>Nothing on the {{ active_section }} desk yet</h4>
+      <p>Every desk is fed by <code>manage.py fetch_news</code>; the next
+         import will fill this one. Browse the rest of the newsroom above.</p>
+      <a class="btn btn-outline-ink mt-3" href="{% url 'news_list' %}">All news</a>
+    {% else %}
+      <div class="eyebrow eyebrow--center">The newsroom</div>
+      <h4>No stories yet</h4>
+      <p>Articles published by the newsroom, or imported by
+         <code>manage.py fetch_news</code>, will appear here.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+{% if hidden_count %}
+<section class="subscribe-band">
+  <div class="eyebrow">The rest of the newsroom</div>
+  <h3>{{ hidden_count }} more {{ hidden_count|pluralize:"story,stories" }} waiting</h3>
+  <p>
+    Subscribers, staff and administrators read every desk, every day, in
+    full &mdash; plus the archive and their receipts.
+  </p>
+  <a class="btn btn-press" href="{% url 'plan_list' %}">See packages</a>
+</section>
+{% endif %}
+
+{% if pager.visible %}
+<nav class="pager" aria-label="News archive pages">
+  {% if pager.prev_url %}
+    <a class="pager-link" href="{{ pager.prev_url }}">
+      <span aria-hidden="true">&larr;</span> Newer stories
+    </a>
+  {% else %}
+    <span class="pager-link pager-link--off" aria-hidden="true">
+      <span>&larr;</span> Newer stories
+    </span>
+  {% endif %}
+
+  <span class="pager-status">
+    Page <strong>{{ pager.number }}</strong> of {{ pager.num_pages }}
+    <span class="pager-count">{{ pager.count }} in the archive</span>
+  </span>
+
+  {% if pager.next_url %}
+    <a class="pager-link" href="{{ pager.next_url }}">
+      Older stories <span aria-hidden="true">&rarr;</span>
+    </a>
+  {% else %}
+    <span class="pager-link pager-link--off" aria-hidden="true">
+      Older stories <span>&rarr;</span>
+    </span>
+  {% endif %}
+</nav>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/news-live.js' %}" defer></script>
+{% endblock %}

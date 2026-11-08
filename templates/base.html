@@ -1,0 +1,117 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ page_title|default:"Subscription desk" }}{% endblock %} · Subscription Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+<div class="app-shell">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="nameplate">Subscription Desk</div>
+      <div class="rule-double"></div>
+      <small>Nairobi Media House</small>
+    </div>
+
+    <nav>
+      <div class="nav-section">Workspace</div>
+      <a class="nav-link {% if nav == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
+        <span class="mark"></span> Dashboard
+      </a>
+
+      <a class="nav-link {% if nav == 'news' %}active{% endif %}" href="{% url 'news_list' %}">
+        <span class="mark"></span> News
+      </a>
+
+      <a class="nav-link {% if nav == 'complaints' %}active{% endif %}" href="{% url 'complaint_list' %}">
+        <span class="mark"></span> Complaints
+      </a>
+
+      {% if user.is_admin_role or user.is_staff_role %}
+        <a class="nav-link {% if nav == 'subscribers' %}active{% endif %}" href="{% url 'subscriber_list' %}">
+          <span class="mark"></span> Subscribers
+        </a>
+        <a class="nav-link {% if nav == 'support' %}active{% endif %}" href="{% url 'support_portal' %}">
+          <span class="mark"></span> Support portal
+        </a>
+      {% endif %}
+
+      {% if user.is_admin_role %}
+        <a class="nav-link {% if nav == 'users' %}active{% endif %}" href="{% url 'user_roles' %}">
+          <span class="mark"></span> User roles
+        </a>
+      {% endif %}
+
+      <div class="nav-section">Money</div>
+      <a class="nav-link {% if nav == 'plans' %}active{% endif %}" href="{% url 'plan_list' %}">
+        <span class="mark"></span> Plans &amp; payments
+      </a>
+      <a class="nav-link {% if nav == 'transactions' %}active{% endif %}" href="{% url 'transaction_list' %}">
+        <span class="mark"></span> Transactions
+      </a>
+
+      {% if user.is_admin_role or user.is_staff_role %}
+      <div class="nav-section">Records</div>
+      <a class="nav-link {% if nav == 'reports' %}active{% endif %}" href="{% url 'reports_index' %}">
+        <span class="mark"></span> Reports
+      </a>
+      <a class="nav-link {% if nav == 'audit' %}active{% endif %}" href="{% url 'audit_trail' %}">
+        <span class="mark"></span> Audit trail
+      </a>
+      {% endif %}
+    </nav>
+
+    <div class="signout">
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-outline-light w-100" type="submit">Sign out</button>
+      </form>
+      <div class="sidebar-user mt-2">
+        {{ user.display_name }} · {{ user.role_label }}
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn btn-sm btn-outline-ink d-md-none" type="button" data-sidebar-toggle aria-label="Toggle menu">Menu</button>
+      <h1 class="page-title">{{ page_title|default:"Dashboard" }}</h1>
+      <div class="spacer"></div>
+
+      {% if user.is_admin_role or user.is_staff_role %}
+      <form class="search d-none d-sm-flex" method="get" action="{% url 'subscriber_list' %}">
+        <input class="form-control" type="search" name="q" placeholder="Find a subscriber&hellip;" value="{{ request.GET.q }}">
+      </form>
+      {% endif %}
+
+      <div class="profile-chip">
+        <span class="avatar">{{ user.display_name|slice:":1"|upper }}</span>
+        <span>
+          <strong>{{ user.display_name }}</strong>
+          <span class="profile-role">{{ user.role_label }}</span>
+        </span>
+      </div>
+    </header>
+
+    <main class="content">
+      {% include "partials/messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+<script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'js/app.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

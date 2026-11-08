@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="eyebrow">Plans &amp; payments</div>
+<div class="section-head">
+  <h2>Pick a package</h2>
+  <span class="sub">
+    {% if subscriber %}
+      Paying for <strong>{{ subscriber.full_name }}</strong>
+    {% else %}
+      Paystack checkout, KES
+    {% endif %}
+  </span>
+</div>
+
+{% if not subscriber and user.is_subscriber_role %}
+  <div class="alert alert-danger py-2" style="font-size:14px">
+    Your account is not linked to a reader record yet. Ask the support desk to
+    add your details, then come back here.
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  {% for plan in plans %}
+  <div class="col-md-6 col-xl-3">
+    <div class="plan-card">
+      <div class="plan-top">
+        <div class="plan-name">{{ plan.name }}</div>
+        <div class="plan-price">{{ plan.price_label }}<span> / {{ plan.duration_days }} days</span></div>
+      </div>
+      <div class="plan-body">
+        <p class="muted-note mb-0">{{ plan.description|default:"Full access for the billing period." }}</p>
+        {% if subscriber %}
+        <form method="post" action="{% url 'plan_pay' plan.pk %}" class="mt-auto">
+          {% csrf_token %}
+          <input type="hidden" name="subscriber" value="{{ subscriber.pk }}">
+          <button class="btn btn-press w-100" type="submit">Pay with Paystack</button>
+        </form>
+        {% elif user.is_subscriber_role %}
+        <a class="btn btn-outline-ink w-100 mt-auto" href="{% url 'dashboard_subscriber' %}">Link a reader record first</a>
+        {% else %}
+        <a class="btn btn-outline-ink w-100 mt-auto" href="{% url 'support_portal' %}">Choose a reader in the support portal</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="panel">
+      <div class="empty-state">
+        <h4>No plans configured</h4>
+        <p>Add a plan in the admin area to start taking payments.</p>
+        <a class="btn btn-press btn-sm mt-2" href="/django-admin/subscriptions/plan/add/">Add a plan</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<section class="panel mt-4">
+  <div class="panel-head"><h3>How payment works</h3></div>
+  <div class="panel-body">
+    <ul class="list-ruled mb-0">
+      <li>1 &middot; You choose a plan; the desk creates a transaction with a unique reference.</li>
+      <li>2 &middot; Paystack collects the money (card, M-Pesa where enabled, bank transfer).</li>
+      <li>3 &middot; The browser returns to this system with the reference; the server verifies it with Paystack before anything is trusted.</li>
+      <li>4 &middot; On confirmation the subscription is created or extended and a line is written to the audit trail.</li>
+      <li>5 &middot; A webhook confirms the same reference a second time, so a closed tab cannot lose a payment.</li>
+    </ul>
+  </div>
+</section>
+{% endblock %}

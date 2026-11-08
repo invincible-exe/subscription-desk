@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="eyebrow">Record #{{ subscriber.pk }} &middot; record update flow</div>
+<div class="section-head">
+  <h2>{{ subscriber.full_name }}</h2>
+  <span class="sub">
+    Query &rarr; edit &rarr; conflict check &rarr; write &rarr; audit entry
+  </span>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Update details</h3>
+      <span class="badge-soft badge-{{ subscriber.status }}">{{ subscriber.display_status }}</span>
+    </div>
+    <div class="panel-body">
+      <form method="post" action="{% url 'support_record_update' subscriber.pk %}" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2" style="font-size:14px">
+            {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="row g-3">
+          {% for field in form %}
+          <div class="{% if field.name == 'notes' %}col-12{% else %}col-md-6{% endif %}">
+            <label class="form-label small text-uppercase" for="{{ field.id_for_label }}" style="letter-spacing:.08em">{{ field.label }}</label>
+            {{ field }}
+            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+
+        <button class="btn btn-press mt-4" type="submit">Save changes</button>
+        <a class="btn btn-outline-ink mt-4" href="{% url 'support_record' subscriber.pk %}">Discard</a>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Record an offline payment</h3>
+      <span class="muted-note">Cash, M-Pesa till, bank</span>
+    </div>
+    <div class="panel-body">
+      <form method="post" action="{% url 'support_record_payment' subscriber.pk %}">
+        {% csrf_token %}
+
+        {% if payment_form.non_field_errors %}
+          <div class="alert alert-danger py-2" style="font-size:14px">
+            {% for error in payment_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="mb-3">
+          <label class="form-label small text-uppercase" for="{{ payment_form.plan.id_for_label }}" style="letter-spacing:.08em">{{ payment_form.plan.label }}</label>
+          {{ payment_form.plan }}
+          {% for error in payment_form.plan.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label small text-uppercase" for="{{ payment_form.amount.id_for_label }}" style="letter-spacing:.08em">{{ payment_form.amount.label }}</label>
+          {{ payment_form.amount }}
+          {% for error in payment_form.amount.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label small text-uppercase" for="{{ payment_form.payment_ref.id_for_label }}" style="letter-spacing:.08em">{{ payment_form.payment_ref.label }}</label>
+          {{ payment_form.payment_ref }}
+          {% for error in payment_form.payment_ref.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label small text-uppercase" for="{{ payment_form.note.id_for_label }}" style="letter-spacing:.08em">{{ payment_form.note.label }}</label>
+          {{ payment_form.note }}
+        </div>
+
+        <button class="btn btn-ink w-100" type="submit">Confirm payment and extend access</button>
+        <div class="muted-note mt-2">
+          The reader's expiry date is extended from its current value and the payment is written to the audit trail.
+        </div>
+      </form>
+
+      <hr>
+      <div class="muted-note">
+        Prefer a card or Paystack checkout?
+        <a href="{% url 'plan_list' %}?subscriber={{ subscriber.pk }}">Open plans for this reader</a>.
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h3>Subscriptions</h3></div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Plan</th><th>Start</th><th>End</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for subscription in subscriptions %}
+          <tr>
+            <td>{{ subscription.plan.name }}</td>
+            <td>{{ subscription.start_date|date:"d M Y" }}</td>
+            <td>{{ subscription.end_date|date:"d M Y" }}</td>
+            <td><span class="badge-soft badge-{{ subscription.status }}">{{ subscription.status_label }}</span></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-center muted-note py-4">No subscriptions yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>Payments</h3></div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Reference</th><th>Amount</th><th>Status</th><th>Paid</th></tr></thead>
+        <tbody>
+          {% for payment in payments %}
+          <tr>
+            <td><a href="{% url 'payment_result' payment.reference %}">{{ payment.reference }}</a></td>
+            <td>{{ payment.amount_label }}</td>
+            <td><span class="badge-soft badge-{{ payment.status }}">{{ payment.status_label }}</span></td>
+            <td class="muted-note">{{ payment.paid_at|date:"d M Y H:i"|default:"-" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-center muted-note py-4">No payments yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head"><h3>History for this record</h3></div>
+  <div class="panel-body">
+    {% if audit_entries %}
+      <ul class="list-ruled mb-0">
+        {% for entry in audit_entries %}
+        <li>
+          <span class="time">{{ entry.created_at|date:"d M Y H:i" }}</span>
+          <strong>{{ entry.action }}</strong> &middot; {{ entry.who }}<br>
+          {{ entry.message }}
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">
+        <h4>No changes logged yet</h4>
+        <p>Anything you change from this screen will appear here.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

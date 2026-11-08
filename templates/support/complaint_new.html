@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="eyebrow">Support</div>
+<div class="section-head">
+  <h2>Raise a complaint</h2>
+  <span class="sub">Report a problem with your record, your payment or your access - staff reply on the ticket</span>
+</div>
+
+<section class="panel">
+  <div class="panel-body">
+    <form method="post" action="{% url 'complaint_create' %}" novalidate>
+      {% csrf_token %}
+
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.subject.id_for_label }}">Subject</label>
+        {{ form.subject }}
+        {% for error in form.subject.errors %}
+          <div class="text-danger small">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label" for="{{ form.body.id_for_label }}">What happened?</label>
+        {{ form.body }}
+        {% for error in form.body.errors %}
+          <div class="text-danger small">{{ error }}</div>
+        {% endfor %}
+        <div class="muted-note mt-1" style="font-size:13px">
+          Include dates, amounts or a payment reference - it helps staff find the transaction first time.
+        </div>
+      </div>
+
+      {% if subscriber %}
+        <div class="muted-note mb-3" style="font-size:13px">
+          Filed against record #{{ subscriber.pk }} - {{ subscriber.full_name }}
+        </div>
+      {% else %}
+        <div class="alert alert-info py-2 mb-3" style="font-size:14px">
+          Your account is not linked to a reader record yet, so staff will match
+          your ticket to your account instead.
+        </div>
+      {% endif %}
+
+      <div class="d-flex gap-2">
+        <button class="btn btn-press" type="submit">Open ticket</button>
+        <a class="btn btn-outline-ink" href="{% url 'complaint_list' %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

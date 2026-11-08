@@ -1,0 +1,93 @@
+{% extends "base_auth.html" %}
+{% load static %}
+
+{% block title %}Sign in{% endblock %}
+
+{% block body %}
+<div class="auth-shell">
+
+  <section class="auth-brand">
+    <div>
+      <div class="nameplate" style="color:#fff; font-size:22px;">
+        Subscription Desk
+        <div class="rule-double" style="max-width:220px"></div>
+      </div>
+      <small style="letter-spacing:.18em; text-transform:uppercase; font-size:10.5px; color:#8f8a81;">
+        Nairobi Media House
+      </small>
+
+      <h1>Subscribe once. Read all year.</h1>
+    </div>
+
+    <div class="facts">
+      <div>
+        <strong>KES 250</strong>
+        <span>Packages from</span>
+      </div>
+      <div>
+        <strong>Instant</strong>
+        <span>Access after payment</span>
+      </div>
+      <div>
+        <strong>24/7</strong>
+        <span>Self-service renewals</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <a class="auth-tab is-active" href="{% url 'login' %}">Sign in</a>
+        <a class="auth-tab" href="{% url 'register' %}">Create account</a>
+      </div>
+
+      <div class="eyebrow">Secure sign in</div>
+      <h2>Welcome back</h2>
+      <div class="sub">Sign in with your media house account. You'll be taken to the dashboard for your role.</div>
+
+      {% include "partials/messages.html" %}
+
+      <form method="post" action="{% url 'login' %}" novalidate>
+        {% csrf_token %}
+        {% if request.GET.next %}
+          <input type="hidden" name="next" value="{{ request.GET.next }}">
+        {% endif %}
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2" style="font-size:14px">
+            {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+          {{ form.username }}
+          {% for error in form.username.errors %}
+            <div class="text-danger small">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+          {{ form.password }}
+          {% for error in form.password.errors %}
+            <div class="text-danger small">{{ error }}</div>
+          {% endfor %}
+          <div class="text-end mt-1" style="font-size:13px">
+            <a href="{% url 'password_reset' %}">Forgot password?</a>
+          </div>
+        </div>
+
+        <div class="form-check mb-4">
+          {{ form.remember }}
+          <label class="form-check-label" for="{{ form.remember.id_for_label }}">{{ form.remember.label }}</label>
+        </div>
+
+        <button class="btn btn-press w-100 py-2" type="submit">Sign in</button>
+      </form>
+
+    </div>
+  </section>
+</div>
+{% endblock %}

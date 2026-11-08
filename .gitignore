@@ -1,0 +1,28 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Django
+db.sqlite3
+staticfiles/
+.DS_Store
+
+# Secrets / local state
+.env
+
+# uploaded article images
+media/
+
+# tooling scratch
+.freebuff/
+.cloud-attachments/
+.pgdata/
+*.log
+
+# Editors
+.idea/
+.vscode/
+.mydata/

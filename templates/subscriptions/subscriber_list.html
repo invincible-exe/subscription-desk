@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="eyebrow">Register</div>
+<div class="section-head">
+  <h2>Subscribers</h2>
+  <div class="d-flex gap-2 align-items-center">
+    <span class="sub">{{ total }} record{{ total|pluralize }}</span>
+    <a class="btn btn-press btn-sm" href="{% url 'subscriber_add' %}">Add subscriber</a>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <form method="get" class="d-flex gap-2 flex-wrap w-100">
+      <input class="form-control" style="max-width:320px" type="search" name="q"
+             placeholder="Search name, e-mail or phone" value="{{ q }}">
+      <select class="form-select" style="max-width:190px" name="status" onchange="this.form.submit()">
+        <option value="">All statuses</option>
+        {% for value, label in statuses %}
+          <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-ink btn-sm" type="submit">Filter</button>
+      {% if q or status_filter %}
+        <a class="btn btn-sm btn-outline-ink" href="{% url 'subscriber_list' %}">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Reader</th>
+          <th>Contact</th>
+          <th>Subscription</th>
+          <th>Expires</th>
+          <th>Account</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for subscriber in subscribers %}
+        <tr>
+          <td class="muted-note">{{ subscriber.pk }}</td>
+          <td class="who">
+            {{ subscriber.full_name }}
+            {% if subscriber.user %}<small>Login linked</small>{% endif %}
+          </td>
+          <td>
+            {{ subscriber.email }}<br>
+            <span class="muted-note">{{ subscriber.phone|default:"no phone" }}</span>
+          </td>
+          <td>
+            <span class="badge-soft badge-{{ subscriber.subscription_status_label|lower|slugify }}">
+              {{ subscriber.subscription_status_label }}
+            </span>
+          </td>
+          <td class="muted-note">
+            {% if subscriber.current_subscription %}
+              {{ subscriber.current_subscription.end_date|date:"d M Y" }}
+            {% else %}&mdash;{% endif %}
+          </td>
+          <td>
+            <span class="badge-soft badge-{{ subscriber.status }}">{{ subscriber.display_status }}</span>
+          </td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-ink" href="{% url 'subscriber_detail' subscriber.pk %}">View</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7">
+            <div class="empty-state">
+              <h4>No records match</h4>
+              <p>Clear the filter, or add the reader if they are new.</p>
+              <a class="btn btn-press btn-sm mt-2" href="{% url 'subscriber_add' %}">Add subscriber</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

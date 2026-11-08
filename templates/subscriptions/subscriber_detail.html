@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="eyebrow">Record #{{ subscriber.pk }}</div>
+<div class="section-head">
+  <h2>{{ subscriber.full_name }}</h2>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-sm btn-press" href="{% url 'support_record' subscriber.pk %}">Update record / take payment</a>
+    <a class="btn btn-sm btn-outline-ink" href="{% url 'subscriber_edit' subscriber.pk %}">Edit</a>
+    <form method="post" action="{% url 'subscriber_toggle' subscriber.pk %}">
+      {% csrf_token %}
+      <button class="btn btn-sm btn-outline-ink" type="submit">
+        {% if subscriber.status == 'active' %}Deactivate{% else %}Reactivate{% endif %}
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat">
+    <div class="label">Account</div>
+    <div class="value" style="font-size:24px">{{ subscriber.display_status }}</div>
+    <div class="note">Created {{ subscriber.created_at|date:"d M Y" }}</div>
+  </div>
+  <div class="stat">
+    <div class="label">Subscription</div>
+    <div class="value" style="font-size:24px">{{ subscriber.subscription_status_label }}</div>
+    <div class="note">
+      {% if subscriber.current_subscription %}
+        expires {{ subscriber.current_subscription.end_date|date:"d M Y" }}
+      {% else %}no live period{% endif %}
+    </div>
+  </div>
+  <div class="stat">
+    <div class="label">Contact</div>
+    <div class="value" style="font-size:18px">{{ subscriber.email }}</div>
+    <div class="note">{{ subscriber.phone|default:"no phone on file" }}</div>
+  </div>
+  <div class="stat">
+    <div class="label">Login</div>
+    <div class="value" style="font-size:18px">
+      {% if subscriber.user %}{{ subscriber.user.username }}{% else %}None{% endif %}
+    </div>
+    <div class="note">{% if subscriber.user %}Subscriber dashboard enabled{% else %}Desk-only record{% endif %}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h3>Subscriptions</h3></div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr><th>Plan</th><th>Start</th><th>End</th><th>Status</th><th>Source</th></tr>
+        </thead>
+        <tbody>
+          {% for subscription in subscriptions %}
+          <tr>
+            <td>{{ subscription.plan.name }}</td>
+            <td>{{ subscription.start_date|date:"d M Y" }}</td>
+            <td>{{ subscription.end_date|date:"d M Y" }}</td>
+            <td><span class="badge-soft badge-{{ subscription.status }}">{{ subscription.status_label }}</span></td>
+            <td class="muted-note">{{ subscription.get_source_display }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="text-center muted-note py-4">No subscriptions yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>Payments</h3></div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr><th>Reference</th><th>Plan</th><th>Amount</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for payment in payments %}
+          <tr>
+            <td><a href="{% url 'payment_result' payment.reference %}">{{ payment.reference }}</a></td>
+            <td>{{ payment.plan.name }}</td>
+            <td>{{ payment.amount_label }}</td>
+            <td><span class="badge-soft badge-{{ payment.status }}">{{ payment.status_label }}</span></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-center muted-note py-4">No payments recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+{% if user.is_admin_role or user.is_staff_role %}
+<section class="panel">
+  <div class="panel-head">
+    <h3>Audit trail</h3>
+    <a class="small" href="{% url 'audit_trail' %}">Full trail</a>
+  </div>
+  <div class="panel-body">
+    {% if audit_entries %}
+      <ul class="list-ruled mb-0">
+        {% for entry in audit_entries %}
+        <li>
+          <span class="time">{{ entry.created_at|date:"d M Y H:i" }}</span>
+          <strong>{{ entry.action }}</strong> &middot; {{ entry.who }}<br>
+          {{ entry.message }}
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">
+        <h4>No history yet</h4>
+        <p>Edits and payments for this record will be listed here.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

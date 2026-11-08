@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="eyebrow">{% if mode == 'add' %}New record{% else %}Correct record{% endif %}</div>
+<div class="section-head">
+  <h2>{{ page_title }}</h2>
+  <span class="sub">
+    {% if mode == 'add' %}
+      Every field is checked against the register before it is written.
+    {% else %}
+      Changes are written to the record and the audit trail.
+    {% endif %}
+  </span>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h3>{% if mode == 'add' %}Reader details{% else %}Edit details{% endif %}</h3></div>
+    <div class="panel-body">
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2" style="font-size:14px">
+            {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="row g-3">
+          {% for field in form %}
+            {% if field.name != 'notes' %}
+            <div class="{% if field.field.widget.input_type == 'checkbox' %}col-12{% else %}col-md-6{% endif %}">
+              {% if field.field.widget.input_type == 'checkbox' %}
+                <div class="form-check mt-2">
+                  {{ field }}
+                  <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {% if field.help_text %}<div class="form-text">{{ field.help_text|safe }}</div>{% endif %}
+                </div>
+              {% else %}
+                <label class="form-label small text-uppercase" for="{{ field.id_for_label }}" style="letter-spacing:.08em">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text|safe }}</div>{% endif %}
+              {% endif %}
+              {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            {% endif %}
+          {% endfor %}
+
+          {% for field in form %}
+            {% if field.name == 'notes' %}
+            <div class="col-12">
+              <label class="form-label small text-uppercase" for="{{ field.id_for_label }}" style="letter-spacing:.08em">{{ field.label }}</label>
+              {{ field }}
+              {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+
+        <div class="d-flex gap-2 mt-4">
+          <button class="btn btn-press" type="submit">
+            {% if mode == 'add' %}Add subscriber{% else %}Save changes{% endif %}
+          </button>
+          {% if mode == 'edit' and subscriber %}
+            <a class="btn btn-outline-ink" href="{% url 'subscriber_detail' subscriber.pk %}">Cancel</a>
+          {% else %}
+            <a class="btn btn-outline-ink" href="{% url 'subscriber_list' %}">Cancel</a>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>Why the check matters</h3></div>
+    <div class="panel-body">
+      <ul class="list-ruled mb-0">
+        <li>Search first - the register flags a reader who already exists before you type more than a name.</li>
+        <li>E-mail and phone are stored in one normalised form, so <em>0712&nbsp;345&nbsp;678</em> and <em>+254&nbsp;712&nbsp;345&nbsp;678</em> are the same number.</li>
+        <li>The database itself rejects a second record with the same e-mail, even if every screen were bypassed.</li>
+        <li>Every write lands in the audit trail with who did it, when, and from which address.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+{% endblock %}
