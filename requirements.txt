@@ -1,7 +1,8 @@
 Django>=5.1
-mysqlclient>=2.2
-# Pure-Python fallback for hosts without MySQL build headers (Render);
-# enabled with DJANGO_DB_DRIVER=pymysql.
+# Pure-Python MySQL driver, so the same requirements install everywhere.
+# mysqlclient needs MySQL headers at build time and Render's native Python
+# runtime has none; if mysqlclient is installed locally it is still used
+# (see config/__init__.py), this is the fallback that keeps hosts building.
 PyMySQL[rsa]>=1.1
 python-dotenv>=1.0
 requests>=2.31
